@@ -141,7 +141,8 @@ App.route(/^\/tentang\/developer$/, 'Panduan Developer', 'lainnya', (view) => {
      └─ {proyek}_{instansi}_{tanggal mulai}   (proyek dihapus, atau hari yang dihapus sendiri)
          └─ Hari_ke_{n}_{tanggal}`) + `
     <p>Folder dipindah dengan <code>moveTo</code>, ID file tetap. Fungsi ada di <code>Foto.gs</code>. <strong>Rapikan Drive</strong> (<code>Drive.gs</code>) menata folder lama ke struktur ini, menggabungkan folder kembar, dan membuang folder kosong (tidak pernah menyentuh PROYEK SAMPAH).</p>
-    <p>Drive tambahan: dipanggil lewat <code>gateway_(link, aksi, data)</code> ke kode penghubung (<code>penghubung-drive.txt</code>) dengan aksi <code>put, get, trash, sampah, pulih, rapikan</code>. Bila kode penghubung diubah, tempel ulang di tiap Drive tambahan.</p>`)}
+    <p>Drive tambahan ada dua jenis, dibedakan dari kolom <code>link</code> di sheet <code>drive</code>: <strong>folder</strong> (<code>link</code> kosong, <code>folder_url</code> berisi link folder yang dibagikan sebagai Editor; aplikasi menulis lewat <code>DriveApp</code>, ruang yang terpakai tetap ruang akun aplikasi) dan <strong>penghubung</strong> (di bawah). Lokasi root Drive utama disimpan di Script Property <code>FOTO_FOLDER_ID</code> lewat rute <code>drive.root.save</code>.</p>
+    <p>Drive penghubung: dipanggil lewat <code>gateway_(link, aksi, data)</code> ke kode penghubung (<code>penghubung-drive.txt</code>) dengan aksi <code>put, get, trash, sampah, pulih, rapikan</code>. Bila kode penghubung diubah, tempel ulang di tiap Drive tambahan.</p>`)}
   ${bagian('Kinerja di sinyal lemah', 'speedometer2', 'red', `
     <ul class="hint-list">
       <li>Foto dikompres di browser sebelum dikirim (maksimal 1024 px, sekitar 100 KB).</li>

@@ -82,3 +82,10 @@ Penyetelan kecepatan: `READ_TTL` di `core.js` (cache baca, 0 = mati), `DASH_TTL`
 - Kartu sampah menampilkan sisa hari bila otomatis aktif.
 - **Lainnya > Tentang Aplikasi**: Panduan Pekerja (semua pengguna) dan Panduan Developer (Superadmin), file `pages-panduan.js`. Ubah teksnya di file itu bila fitur berubah.
 - Cache `?v=15`, service worker `drms-v3`.
+
+## Revisi 13 — Manajemen Google Drive disederhanakan
+
+- Kartu **Lokasi penyimpanan foto**: tempel link/ID folder Drive, Simpan, indikator status (Terhubung, Otomatis, Tidak tersambung, Hanya bisa dibaca). Rute `drive.root.get/save`; menyimpan `FOTO_FOLDER_ID`, folder diuji bisa ditulisi.
+- **Tambah Drive** kini cukup: Nama, Email, Link folder, Aktif pada, Mati pada. Jenis *folder* memakai ruang akun aplikasi. Jenis *penghubung* (kode di akun lain) tetap ada sebagai "Penghubung (lanjutan)".
+- Status baru **Terputus** bila folder tidak bisa dibuka; Drive itu dilewati sampai tersambung lagi.
+- Cache `?v=16`, service worker `drms-v4`.

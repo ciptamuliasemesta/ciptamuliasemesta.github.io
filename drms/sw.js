@@ -2,7 +2,7 @@
  * - Data (script.google.com, googleusercontent.com) dan semua request selain GET: langsung ke jaringan, tidak pernah lewat cache.
  * - Aset tampilan: jaringan dulu (selalu versi terbaru dari GitHub Pages), cache hanya bila offline.
  * Ubah VERSI bila daftar PRECACHE berubah, supaya cache lama dibersihkan. */
-const VERSI = 'drms-v3';
+const VERSI = 'drms-v4';
 const PRECACHE = [
   './', './index.html', './app.css', './manifest.json', './Logo-DRMS.png', './Logo-DRMS.webp',
   './config.js', './core.js', './template-engine.js',
