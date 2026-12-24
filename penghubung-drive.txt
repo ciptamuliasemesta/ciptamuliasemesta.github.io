@@ -1,0 +1,162 @@
+/**
+ * PENGHUBUNG DRIVE - tempel di akun Google yang ruangnya akan dipakai untuk foto laporan.
+ * Jangan bagikan kode ini ke orang lain, karena berisi kode rahasia.
+ */
+var KUNCI = '__KUNCI__';
+var NAMA_FOLDER = 'Foto Laporan Harian';
+var NAMA_AKTIF = 'PROYEK AKTIF';
+var NAMA_SAMPAH = 'PROYEK SAMPAH';
+var TANDA = 'foto-laporan';
+
+/** Jalankan fungsi ini sekali untuk memberi izin. */
+function siapkan() {
+  Logger.log('Siap. Folder foto: ' + root_().getUrl());
+}
+
+function doPost(e) {
+  var out;
+  try {
+    var q = JSON.parse(e.postData.contents);
+    if (q.kunci !== KUNCI) {
+      out = { ok: false, code: 'KEY', message: 'Kode penghubung tidak cocok. Salin ulang kode dari aplikasi.' };
+    } else {
+      out = { ok: true, data: jalankan_(q) };
+    }
+  } catch (err) {
+    var pesan = String(err && err.message);
+    var penuh = /quota|storage|space|penyimpanan|kuota/i.test(pesan);
+    out = { ok: false, code: penuh ? 'FULL' : 'ERROR', message: 'Drive tambahan gagal: ' + pesan };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function jalankan_(q) {
+  if (q.aksi === 'info') {
+    return { terpakai: DriveApp.getStorageUsed(), kapasitas: DriveApp.getStorageLimit(), folder_url: root_().getUrl() };
+  }
+  if (q.aksi === 'put') {
+    var bytes = Utilities.base64Decode(q.base64);
+    var limit = DriveApp.getStorageLimit();
+    if (limit > 0 && DriveApp.getStorageUsed() + bytes.length > limit) throw new Error('storage penuh');
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      var proyek = folder_('P_' + q.proyek_id, aktif_(), q.proyek_nama);
+      var hari = folder_('H_' + q.hari_id, proyek, q.hari_nama);
+      var file = hari.createFile(Utilities.newBlob(bytes, 'image/jpeg', q.nama));
+      file.setDescription(TANDA);
+      return { file_id: file.getId() };
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  if (q.aksi === 'sampah' || q.aksi === 'pulih' || q.aksi === 'rapikan') return susun_(q);
+  var target = DriveApp.getFileById(q.file_id);
+  if (target.getDescription() !== TANDA) throw new Error('File ini bukan foto laporan.');
+  if (q.aksi === 'get') return { base64: Utilities.base64Encode(target.getBlob().getBytes()) };
+  if (q.aksi === 'trash') { target.setTrashed(true); return {}; }
+  throw new Error('Perintah tidak dikenal.');
+}
+
+function root_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('ROOT');
+  if (id) return DriveApp.getFolderById(id);
+  var folder = DriveApp.createFolder(NAMA_FOLDER);
+  props.setProperty('ROOT', folder.getId());
+  return folder;
+}
+
+/** Satu folder per proyek/hari: dipakai ulang bila sudah ada. */
+function folder_(key, parent, name) {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty(key);
+  if (id) {
+    try {
+      var found = DriveApp.getFolderById(id);
+      if (!found.isTrashed()) {
+        if (found.getName() !== name) found.setName(name);
+        return found;
+      }
+    } catch (e) { /* folder sudah dihapus: buat lagi */ }
+  }
+  var it = parent.getFoldersByName(name);
+  var folder = null;
+  while (it.hasNext() && !folder) {
+    var f = it.next();
+    if (!f.isTrashed()) folder = f;
+  }
+  folder = folder || parent.createFolder(name);
+  props.setProperty(key, folder.getId());
+  return folder;
+}
+
+/** PROYEK AKTIF / PROYEK SAMPAH di dalam folder utama; dibuat bila belum ada. */
+function anak_(key, nama) {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty(key);
+  if (id) {
+    try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { /* buat lagi */ }
+  }
+  var induk = root_();
+  var it = induk.getFoldersByName(nama);
+  var folder = null;
+  while (it.hasNext() && !folder) { var x = it.next(); if (!x.isTrashed()) folder = x; }
+  folder = folder || induk.createFolder(nama);
+  props.setProperty(key, folder.getId());
+  return folder;
+}
+function aktif_() { return anak_('ROOT_AKTIF', NAMA_AKTIF); }
+function sampah_() { return anak_('ROOT_SAMPAH', NAMA_SAMPAH); }
+
+function cari_(key) {
+  var id = PropertiesService.getScriptProperties().getProperty(key);
+  if (!id) return null;
+  try { var f = DriveApp.getFolderById(id); return f.isTrashed() ? null : f; } catch (e) { return null; }
+}
+
+function didalam_(folder, induk) {
+  var it = folder.getParents();
+  while (it.hasNext()) if (it.next().getId() === induk.getId()) return true;
+  return false;
+}
+
+/** Pindah folder ke sampah / kembali dari sampah / rapikan folder lama. Foto tidak pernah dihapus. */
+function susun_(q) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (q.aksi === 'rapikan') {
+      var dipindah = 0;
+      var props = PropertiesService.getScriptProperties().getKeys();
+      var a = aktif_();
+      sampah_();
+      props.forEach(function (k) {
+        if (k.indexOf('P_') !== 0) return;
+        var f = cari_(k);
+        if (f && !didalam_(f, a) && !didalam_(f, sampah_())) { f.moveTo(a); dipindah++; }
+      });
+      return { dipindah: dipindah };
+    }
+    if (q.hari_id) {
+      var hari = cari_('H_' + q.hari_id);
+      if (!hari) return {};
+      if (q.aksi === 'sampah') {
+        var induk = sampah_();
+        var it = induk.getFoldersByName(q.proyek_nama);
+        var tujuan = null;
+        while (it.hasNext() && !tujuan) { var x = it.next(); if (!x.isTrashed()) tujuan = x; }
+        hari.moveTo(tujuan || induk.createFolder(q.proyek_nama));
+      } else {
+        hari.moveTo(folder_('P_' + q.proyek_id, aktif_(), q.proyek_nama));
+      }
+      return {};
+    }
+    var proyek = cari_('P_' + q.proyek_id);
+    if (!proyek) return {};
+    proyek.moveTo(q.aksi === 'sampah' ? sampah_() : aktif_());
+    return {};
+  } finally {
+    lock.releaseLock();
+  }
+}
