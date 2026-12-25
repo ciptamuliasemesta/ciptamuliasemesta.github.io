@@ -89,3 +89,9 @@ Penyetelan kecepatan: `READ_TTL` di `core.js` (cache baca, 0 = mati), `DASH_TTL`
 - **Tambah Drive** kini cukup: Nama, Email, Link folder, Aktif pada, Mati pada. Jenis *folder* memakai ruang akun aplikasi. Jenis *penghubung* (kode di akun lain) tetap ada sebagai "Penghubung (lanjutan)".
 - Status baru **Terputus** bila folder tidak bisa dibuka; Drive itu dilewati sampai tersambung lagi.
 - Cache `?v=16`, service worker `drms-v4`.
+
+## Revisi 14
+- **Manajemen Google Drive** dirombak: cukup tempel link folder (dibagikan Editor ke "Siapa saja yang memiliki link"). Tanpa kode penghubung/exec. Form: Nama Drive, Email Google pemilik Drive, Link Drive, Aktif pada, Mati pada. Kartu "Lokasi penyimpanan foto" dihapus; link Drive utama diubah lewat Ubah. Rute `drive.root.*` dihapus.
+- **Lainnya > Migrasi Data Sistem** (baru, Superadmin): rute `migrasi.cocokkan` mencocokkan foto di spreadsheet dengan file hasil unggah ulang ke folder baru (kunci folder proyek/folder hari/nama file), mode "Periksa dulu" tanpa mengubah. Tombol Rapikan dipindah ke bagian lanjutan halaman ini.
+- Catatan kuota: file yang dibuat aplikasi tetap memakai kuota akun yang menjalankan aplikasi, apa pun pemilik foldernya.
+- File berubah: Code.gs, Drive.gs, index.html, app.css, sw.js (drms-v5), pages-umum.js, pages-drive.js, pages-migrasi.js (baru), pages-panduan.js, README.md.

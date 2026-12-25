@@ -481,3 +481,8 @@ body.fe-open { overflow: hidden; }
 .seg { display: flex; gap: 8px; margin-bottom: 12px; }
 .seg .btn { flex: 1; }
 .stat-judul { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+
+.box-info { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: #f0fdf4; border: 1px solid #86efac; }
+[data-theme="dark"] .box-info { background: #052e16; border-color: #166534; }
+.tree { font-family: Consolas, monospace; font-size: .82rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; white-space: pre; overflow-x: auto; margin-top: 6px; }
+[data-theme="dark"] .tree { background: #0f172a; border-color: #334155; }

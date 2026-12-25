@@ -2,12 +2,12 @@
  * - Data (script.google.com, googleusercontent.com) dan semua request selain GET: langsung ke jaringan, tidak pernah lewat cache.
  * - Aset tampilan: jaringan dulu (selalu versi terbaru dari GitHub Pages), cache hanya bila offline.
  * Ubah VERSI bila daftar PRECACHE berubah, supaya cache lama dibersihkan. */
-const VERSI = 'drms-v4';
+const VERSI = 'drms-v5';
 const PRECACHE = [
   './', './index.html', './app.css', './manifest.json', './Logo-DRMS.png', './Logo-DRMS.webp',
   './config.js', './core.js', './template-engine.js',
   './pages-umum.js', './pages-perencanaan.js', './pages-dokumen.js', './pages-laporan.js', './pages-drive.js',
-  './pages-kelengkapan.js', './pages-cetak.js', './pages-template.js', './pages-beranda.js', './pages-akun.js', './pages-fotoedit.js', './pages-sampah.js', './pages-panduan.js'
+  './pages-kelengkapan.js', './pages-cetak.js', './pages-template.js', './pages-beranda.js', './pages-akun.js', './pages-fotoedit.js', './pages-sampah.js', './pages-panduan.js', './pages-migrasi.js'
   // Tambahkan file JS lokal baru di sini.
 ];
 const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
