@@ -304,6 +304,8 @@ async function print_(reports){
     pages.push(`<div class="pg">${render(tpl,r,src)}</div>`);
   }
   $('pr').innerHTML=pages.join('');
+  // jumlah kolom foto dikunci per halaman agar tidak tertimpa style halaman lain
+  $('pr').querySelectorAll('.pg .ph').forEach(e=>{const n=e.children.length;e.style.gridTemplateColumns=`repeat(${n>6?Math.ceil(n/2):3},minmax(0,1fr))`});
   await Promise.all([...$('pr').querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
   fit();
   window.print();
