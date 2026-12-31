@@ -112,6 +112,7 @@ function go(p,fresh){
   if(innerWidth<768)$('side').classList.add('-translate-x-full');
   if(p==='input'&&fresh)F=null;
   document.querySelectorAll('#side button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  document.title='Sistem Laporan Pengelasan';
   $('title').textContent=MENU.find(m=>m[0]===p)[1];
   ({dash,input,list,cetak,master,set:setting})[p]();
 }
@@ -246,7 +247,7 @@ function ask(id,action='deleteReport'){
 }
 
 function cetak(){
-  $('main').innerHTML=`<div class="card grid md:grid-cols-2 gap-3 max-w-2xl"><label class="lb md:col-span-2">Ukuran kertas<select class="in" onchange="store.set('paper',this.value)">${opts(['A4','F4'],store.get('paper'))}</select></label><label class="lb md:col-span-2">Template tampilan PDF<select id="tp" class="in" onchange="store.set('tpl',this.value)">${opts(templates(),store.get('tpl'))}</select></label><label class="lb">Kategori<select id="ck" class="in">${opts(['Semua',...names('kategori')])}</select></label>
+  $('main').innerHTML=`<div class="card grid md:grid-cols-2 gap-3 max-w-2xl"><label class="lb md:col-span-2">Ukuran kertas<select class="in" onchange="store.set('paper',this.value)">${opts(['A4','F4'],store.get('paper'))}</select></label><label class="lb">Kategori<select id="ck" class="in">${opts(['Semua',...names('kategori')])}</select></label>
   <div><label class="mr-3"><input type="radio" name="fmt" value="pdf" checked> PDF</label><label><input type="radio" name="fmt" value="xlsx"> Excel (.xlsx)</label></div>
   <label class="lb">Tanggal Awal<input id="d1" type="date" class="in"></label><label class="lb">Tanggal Akhir<input id="d2" type="date" class="in"></label>
   <button class="btn" onclick="exportData()"><i class="fa-solid fa-print"></i> Cetak / Export</button></div>`;
@@ -264,13 +265,12 @@ function exportData(){
   XLSX.writeFile(wb,'Welding_Report.xlsx');
 }
 const printOne=id=>print_([find(id)]);
-const templates=()=>['Default (sesuai PDF)',...Object.keys(DB.settings).filter(k=>k.startsWith('tpl:')).map(k=>k.slice(4))];
 const DEF=`<style>
 .wr{border:2px solid #000;font:8pt Arial;color:#000;background:#fff}
 .wr table{border-collapse:collapse;width:100%}.wr td,.wr th{border:1px solid #000;padding:2px 3px;text-align:center;overflow-wrap:anywhere}
 .wr .hd td{text-align:left;vertical-align:top;border-width:0 1px 2px 0}.wr .b{padding:4mm 5mm}.wr .l{text-align:left}
 .wr .box{display:inline-block;width:5mm;height:3.5mm;border:1px solid #000;text-align:center;margin:1mm 8mm}
-.wr .ph{display:grid;grid-template-columns:repeat({{cols}},1fr);grid-auto-rows:38mm;gap:1mm;border:1px solid #000;padding:1mm}.wr .ph img{width:100%;height:38mm;object-fit:contain}
+.wr .cm{border:1px solid #000;padding:1mm}
 .wr .pt{font-size:7pt;font-weight:bold;color:#0b2a6f}
 </style>
 <div class="wr">
@@ -281,7 +281,7 @@ const DEF=`<style>
 <br>Spesification welding report:
 <table style="font-size:6pt"><tr><th rowspan="2">NO</th><th rowspan="2" style="width:18%">DESCRIPTION</th><th rowspan="2">QTY-JOINT</th><th rowspan="2">MATERIAL SPEC.</th><th rowspan="2">SIZE</th><th>FIT-UP CHECKED</th><th colspan="5">VISUAL CHEKED</th><th rowspan="2">REMARKS</th></tr><tr><th>DATE</th><th>WELDING PROCESS</th><th>WELDING PLACE</th><th>ELECTRODE</th><th>DATE-ACC</th><th>RESULT</th></tr>{{rows_spec}}</table>
 <p>STAGE AFTER WELD<br><span class="box">{{chk1}}</span> PENETRANT<br><span class="box">{{chk2}}</span> HYDRO TEST<br><span class="box">{{chk3}}</span> X-RAY</p>
-COMMENT'S:<div class="ph">{{photos}}</div>
+<div class="cm">COMMENT'S:<div class="ph">{{photos}}</div></div>
 <div style="display:flex;justify-content:space-between;text-align:center;margin-top:8mm"><div>Prepared<br><b>{{contractor}}</b><br><br><br><br><br><br><b><u>{{prepName}}</u></b><br>{{prepPos}}</div><div>Approved<br><b>{{company}}</b><br><br><br><br><br><br><b><u>{{apprName}}</u></b><br>{{apprPos}}</div></div></div></div>`;
 function render(tpl,r,src){
     const d=r.data;
@@ -294,43 +294,61 @@ function render(tpl,r,src){
       rows_spec:spec.map((x,i)=>`<tr style="height:8mm">${td(x?[i+1,x.desc,x.qty,x.mat,x.size,date,x.proc,x.place,x.elec,date,x.visual,x.rem]:[i+1,...Array(11).fill('')])}</tr>`).join(''),
       photos:src.map(x=>`<img src="${x}" style="object-fit:contain">`).join('')});
     STAGE.forEach((x,i)=>v['chk'+(i+1)]=d.stage.includes(x)?'✓':'');
-    v.cols=src.length>6?Math.ceil(src.length/2):3;
     return tpl.replace(/{{(\w+)}}/g,(m,k)=>v[k]??'');
 }
 async function print_(reports){
-  const tpl=DB.settings['tpl:'+store.get('tpl')]||DEF,pages=[];
+  const pages=[];
   for(const r of reports){
     const src=r.foto.length?await call('photos',{ids:r.foto}):[];
-    pages.push(`<div class="pg">${render(tpl,r,src)}</div>`);
+    pages.push(`<div class="pg">${render(DEF,r,src)}</div>`);
   }
   $('pr').innerHTML=pages.join('');
-  // jumlah kolom foto dikunci per halaman agar tidak tertimpa style halaman lain
-  $('pr').querySelectorAll('.pg .ph').forEach(e=>{const n=e.children.length;e.style.gridTemplateColumns=`repeat(${n>6?Math.ceil(n/2):3},minmax(0,1fr))`});
   await Promise.all([...$('pr').querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+  layout($('pr'));
   fit();
+  document.title=fileName(reports);
   window.print();
+}
+function fileName(a){
+  const tgl=t=>t.split('-').reverse().join('-'),k=[...new Set(a.map(r=>r.kategori))],d=a.map(r=>r.tanggal).sort();
+  return (k.length>1?'Semua Kategori':k[0])+' '+tgl(d[0])+(d[0]!==d[d.length-1]?' sd '+tgl(d[d.length-1]):'');
+}
+// foto tanpa crop: tinggi sama, lebar mengikuti bentuk foto, lebih dari 6 jadi 2 baris
+function layout(root){
+  root.querySelectorAll('.ph').forEach(box=>{
+    const im=[...box.querySelectorAll('img')],per=im.length>6?Math.ceil(im.length/2):im.length;
+    const ar=x=>x.naturalWidth/x.naturalHeight||1;
+    box.textContent='';
+    for(let i=0;i<im.length;i+=per){
+      const group=im.slice(i,i+per),row=document.createElement('div');
+      row.style.cssText=`display:flex;align-items:flex-start;gap:1mm;margin:1mm auto 0;max-width:${group.reduce((n,x)=>n+ar(x),0)*65}mm`;
+      group.forEach(x=>{x.style.cssText=`display:block;flex:${ar(x)*100} 1 0;width:0;min-width:0;height:auto;aspect-ratio:${ar(x)}`;row.append(x)});
+      box.append(row);
+    }
+  });
 }
 function fit(){
   const f4=store.get('paper')==='F4',[w,h]=f4?[215,330]:[210,297],pr=$('pr');
   let st=$('ps');if(!st){st=document.head.appendChild(document.createElement('style'));st.id='ps'}
   st.textContent=`@page{size:${w}mm ${h}mm;margin:8mm}`;
   pr.style.cssText=`display:block;position:absolute;left:-9999px;top:0;width:${w-16}mm`;
-  const max=(h-18)*96/25.4;
+  const max=(h-22)*96/25.4;
   pr.querySelectorAll('.pg').forEach(p=>{
-    const el=p.firstElementChild.matches('style')?p.querySelector('style~*'):p.firstElementChild;
-    for(let z=1;p.offsetHeight>max&&z>.4;z-=.02)el.style.zoom=z-.02;
+    const el=p.querySelector('.wr');let k=1;
+    while(el.offsetHeight*k>max&&k>.3){k-=.02;el.style.width=(100/k)+'%'}
+    el.style.transformOrigin='top left';el.style.transform=`scale(${k})`;
+    p.style.height=max+'px';p.style.overflow='hidden';
   });
   pr.style.cssText='';
 }
 async function preview(){
-  const tpl=$('th').value;
   let r=[...DB.reports].sort((x,y)=>y.tanggal.localeCompare(x.tanggal))[0],src=[];
   if(r)src=r.foto.length?await call('photos',{ids:r.foto}):[];
   else r={tanggal:new Date().toLocaleDateString('en-CA'),kategori:'BLOK 1',foto:[],data:{company:'PT INDONESIA POWER',contractor:'PT CIPTA MULIA SEMESTA',project:'Contoh Judul Proyek',docNo:'001',items:ITEMS.map(()=>({})),spec:[{desc:'Contoh pekerjaan'}],stage:['X-RAY']}};
   if(!src.length)src=[1,2,3].map(n=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#ccc"/><text x="160" y="160" font-size="30">Foto ${n}</text></svg>`));
   const m=$('modal'),z=Math.min(1,(innerWidth-32)/794);m.style.display='grid';
   m.innerHTML=`<div><button class="btn mb-2" onclick="modal.style.display=''">Tutup Preview</button><div style="width:${794*z}px;height:75vh;overflow:auto;background:#fff"><iframe sandbox="" title="Preview laporan" style="width:794px;height:1123px;border:0;zoom:${z}"></iframe></div></div>`;
-  m.querySelector('iframe').srcdoc=`<body style="margin:0;padding:30px;background:#fff">${render(tpl,r,src)}</body>`;
+  m.querySelector('iframe').srcdoc=await (async()=>{const h=document.createElement('div');h.innerHTML=render(DEF,r,src);await Promise.all([...h.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));layout(h);return `<body style="margin:0;padding:30px;background:#fff">${h.innerHTML}</body>`})();
 }
 
 const MF={kategori:[['apprName','Approved by (Company): Nama'],['apprPos','Jabatan Approved']],company:[['alamat','Alamat (boleh beberapa baris)','area']],contractor:[],project:PF};
@@ -341,7 +359,6 @@ async function saveMaster(id,tipe,b){
   const row=b.closest('.mrow'),nama=row.querySelector('.nm').value.trim();if(!nama)return toast('Nama belum diisi');
   await call('saveMaster',{id,tipe,nama,data:Object.fromEntries([...row.querySelectorAll('[data-f]')].map(e=>[e.dataset.f,e.value]))});await load();master();
 }
-function loadTpl(n){$('tn').value=DB.settings['tpl:'+n]?n:'Template Saya';$('th').value=DB.settings['tpl:'+n]||DEF}
 async function saveSet(key,value){await call('saveSetting',{key,value});await load();setting()}
 async function saveLogo(el){
   const img=await createImageBitmap(el.files[0]),c=document.createElement('canvas');
@@ -353,10 +370,8 @@ async function setting(){
   $('main').innerHTML=`<div class="card"><h3 class="font-bold">Folder Google Drive</h3><p class="text-sm my-2">${U.folder?'🟢 Terhubung: '+esc(U.folder.name):'🔴 Belum terhubung'}</p><div class="flex gap-2"><input id="fu" class="in" placeholder="URL atau Folder ID" value="${esc(U.folder?.id)}"><button class="btn" onclick="call('saveFolder',{url:$('fu').value}).then(setting)">Simpan</button></div></div>
   <div class="card"><h3 class="font-bold mb-2">Manajemen User</h3><input type="hidden" id="uid"><div class="grid md:grid-cols-5 gap-2"><input id="nm" class="in" placeholder="Nama"><input id="us" class="in" placeholder="Username"><input id="ps" class="in" type="password" placeholder="Password (kosong = tetap)"><select id="rl" class="in">${opts(['Staff','Admin'])}</select><button class="btn" onclick="saveUser()">Simpan User</button></div>
   <div class="overflow-x-auto"><table class="tb mt-3">${U.users.map((u,i)=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.username)}</td><td>${u.role}</td><td><button class="alt mr-1" onclick="editUser(${i})">Edit</button><button class="alt" onclick="ask('${u.id}','deleteUser')">Hapus</button></td></tr>`).join('')}</table></div></div>`;
-  $('main').insertAdjacentHTML('beforeend',`<div class="card space-y-2"><h3 class="font-bold">Template Laporan PDF (HTML)</h3><label class="lb">Logo ${DB.settings.logo?'(sudah ada)':''}<input type="file" accept="image/*" onchange="saveLogo(this)"></label>
-  <label class="lb">Buka template<select class="in" onchange="loadTpl(this.value)">${opts(templates())}</select></label><input id="tn" class="in" aria-label="Nama template"><textarea id="th" class="in h-80 font-mono" aria-label="HTML template"></textarea>
-  <p class="text-xs">Teks dalam {{ }} diganti otomatis dengan data laporan.</p><button class="alt mr-2" onclick="preview()">Preview</button><button class="btn mr-2" onclick="saveSet('tpl:'+$('tn').value.trim(),$('th').value)">Simpan Template</button><button class="alt" onclick="saveSet('tpl:'+$('tn').value.trim(),'')">Hapus Template</button></div>`);
-  loadTpl();
+  $('main').insertAdjacentHTML('beforeend',`<div class="card space-y-2"><h3 class="font-bold">Template Laporan PDF</h3><label class="lb">Logo ${DB.settings.logo?'(sudah ada)':''}<input type="file" accept="image/*" onchange="saveLogo(this)"></label>
+  <button class="btn" onclick="preview()">Preview</button></div>`);
 }
 function editUser(i){const u=U.users[i];$('uid').value=u.id;$('nm').value=u.nama;$('us').value=u.username;$('rl').value=u.role}
 async function saveUser(){await call('saveUser',{id:$('uid').value,nama:$('nm').value,username:$('us').value.trim(),password:$('ps').value,role:$('rl').value});setting()}
